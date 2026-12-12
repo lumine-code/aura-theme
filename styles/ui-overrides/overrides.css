@@ -122,6 +122,20 @@ lumine-notifications lumine-notification .close {
 
 .select-list {
   --select-list-separator-inset: calc(var(--ui-spacing) / 2);
+
+  /* Round only the track paint so the corners stay clickable and the
+     full-width thumb is never clipped while dragging. */
+  > .lumine-scrollbar-overlay.is-gutter > .lumine-scrollbar.vertical {
+    background: transparent;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--scrollbar-background-color);
+    }
+  }
 }
 
 /* Cover the 1px inset border and its antialiased edge at fractional zoom. */

@@ -27,6 +27,39 @@ describe("aura-theme", () => {
   });
 
   for (const theme of ["aura-day-ui", "aura-night-ui"]) {
+    it(`rounds the select-list track background without narrowing its hit area in ${theme}`, async () => {
+      const fixture = document.createElement("div");
+      fixture.style.cssText = "position:fixed;inset:0";
+      fixture.append(lumine.workspace.getElement());
+      jasmine.attachToDOM(fixture);
+      await lumine.packages.activatePackage("aura-theme");
+      await lumine.packages.activatePackage(theme);
+      const host = lumine.workspace.addSelectList({
+        items: Array.from({ length: 30 }, (_, index) => `Entry ${index}`),
+        renderItem: (item) => ({ primary: item }),
+      });
+      try {
+        await host.show();
+        const list = host.getModel().getElement().querySelector("ol.list-group");
+        list.style.maxHeight = "120px";
+        const track = lumine.scrollbars.getVerticalTrack(list);
+        await lumine.views.getNextUpdatePromise();
+        const bounds = track.getBoundingClientRect();
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+        expect(bounds.height).toBe(list.clientHeight);
+        for (const y of [bounds.top + 1, bounds.bottom - 1]) {
+          expect(track.contains(document.elementFromPoint(bounds.left + 1, y))).toBeTrue();
+        }
+        expect(getComputedStyle(track).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+        const background = getComputedStyle(track, "::before");
+        expect(background.content).not.toBe("none");
+        expect(background.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+        expect(background.borderRadius).toBe("999px");
+      } finally {
+        await host.destroy();
+      }
+    });
+
     it(`covers the modal border under the Actions breadcrumb strip in ${theme}`, async () => {
       jasmine.attachToDOM(lumine.workspace.getElement());
       await lumine.packages.activatePackage("aura-theme");
