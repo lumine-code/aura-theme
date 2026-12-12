@@ -26,6 +26,28 @@ describe("aura-theme", () => {
     expect(themePack.dark).toEqual(["aura-night-ui", "aura-night-syntax"]);
   });
 
+  for (const theme of ["aura-day-ui", "aura-night-ui"]) {
+    it(`covers the modal border under the Actions breadcrumb strip in ${theme}`, async () => {
+      jasmine.attachToDOM(lumine.workspace.getElement());
+      await lumine.packages.activatePackage("aura-theme");
+      await lumine.packages.activatePackage(theme);
+      const host = lumine.workspace.addSelectList(
+        { items: ["Project Root"], renderItem: (item) => ({ primary: item }) },
+        { crumb: "Open" },
+      );
+      try {
+        await host.show();
+        await host.showActions();
+        const strip = lumine.workspace.getElement().querySelector(".modal-breadcrumbs");
+        const panel = lumine.workspace.getModalPanels().find((panel) => panel.isVisible());
+        const surface = getComputedStyle(panel.getElement(), "::before").backgroundColor;
+        expect(getComputedStyle(strip).boxShadow).toBe(`${surface} 0px 2px 0px 0px`);
+      } finally {
+        await host.destroy();
+      }
+    });
+  }
+
   it("joins standard tab edges at every active position without exposing the bar's border", async () => {
     await lumine.packages.activatePackage("aura-theme");
 
