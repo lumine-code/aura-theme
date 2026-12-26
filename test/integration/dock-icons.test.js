@@ -1,3 +1,5 @@
+const { describe, it, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Aura compact dock tab theme hooks", () => {
   afterEach(async () => {
     for (const mode of ["day", "night"]) {
@@ -31,24 +33,27 @@ describe("Aura compact dock tab theme hooks", () => {
       activeTab.innerHTML = '<span class="title icon icon-tools"></span>';
       bar.append(inactiveTab, activeTab);
       fixture.appendChild(bar);
-      jasmine.attachToDOM(fixture);
+      attachToDOM(fixture);
 
       try {
         const style = getComputedStyle(bar);
-        expect(style.getPropertyValue("--dock-tab-inset").trim()).toBe("3px");
-        expect(style.getPropertyValue("--dock-tab-border-radius").trim()).toBe("6px");
-        expect(getComputedStyle(activeTab.firstElementChild).color).toBe(
+        assert.equal(style.getPropertyValue("--dock-tab-inset").trim(), "3px");
+        assert.equal(style.getPropertyValue("--dock-tab-border-radius").trim(), "6px");
+        assert.equal(
+          getComputedStyle(activeTab.firstElementChild).color,
           resolveColor(bar, "var(--tab-text-color-active)"),
         );
-        expect(getComputedStyle(inactiveTab.firstElementChild).color).toBe(
+        assert.equal(
+          getComputedStyle(inactiveTab.firstElementChild).color,
           resolveColor(bar, "var(--tab-text-color)"),
         );
-        expect(getComputedStyle(activeTab.firstElementChild).color).not.toBe(
+        assert.notEqual(
+          getComputedStyle(activeTab.firstElementChild).color,
           getComputedStyle(inactiveTab.firstElementChild).color,
         );
 
         bar.classList.remove("icons-only");
-        expect(getComputedStyle(bar).getPropertyValue("--dock-tab-inset").trim()).toBe("");
+        assert.equal(getComputedStyle(bar).getPropertyValue("--dock-tab-inset").trim(), "");
       } finally {
         fixture.remove();
       }

@@ -1,14 +1,15 @@
+const { it, beforeEach, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
-jasmine.describeWithDocumentFocus("Aura pane presentation focus markers", () => {
+describeWithDocumentFocus("Aura pane presentation focus markers", () => {
   let presentation, bar;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
     lumine.config.set("core.destroyEmptyPanes", false);
     lumine.config.set("theme.accentSource", "theme");
-    jasmine.attachToDOM(lumine.workspace.getElement());
-    await lumine.packages.activatePackage(path.resolve(__dirname, ".."));
+    attachToDOM(lumine.workspace.getElement());
+    await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
   });
 
   afterEach(async () => {
@@ -46,23 +47,23 @@ jasmine.describeWithDocumentFocus("Aura pane presentation focus markers", () => 
         bottom: before.bottom,
         radius: before.borderTopLeftRadius,
       };
-      expect(original.content).toBe('""');
-      expect(original.width).toBe("4px");
+      assert.equal(original.content, '""');
+      assert.equal(original.width, "4px");
 
       presentation = container.presentPane(pane);
 
       const presented = getComputedStyle(tab, "::before");
-      expect(presented.content).toBe(original.content);
-      expect(presented.backgroundColor).toBe(original.background);
-      expect(presented.width).toBe(original.width);
-      expect(presented.left).toBe(original.left);
-      expect(presented.top).toBe(original.top);
-      expect(presented.bottom).toBe(original.bottom);
-      expect(presented.borderTopLeftRadius).toBe(original.radius);
-      expect(document.activeElement).toBe(input);
+      assert.equal(presented.content, original.content);
+      assert.equal(presented.backgroundColor, original.background);
+      assert.equal(presented.width, original.width);
+      assert.equal(presented.left, original.left);
+      assert.equal(presented.top, original.top);
+      assert.equal(presented.bottom, original.bottom);
+      assert.equal(presented.borderTopLeftRadius, original.radius);
+      assert.equal(document.activeElement, input);
       presentation.dispose();
-      expect(getComputedStyle(tab, "::before").content).toBe('""');
-      expect(getComputedStyle(tab, "::before").width).toBe("4px");
+      assert.equal(getComputedStyle(tab, "::before").content, '""');
+      assert.equal(getComputedStyle(tab, "::before").width, "4px");
     });
   }
 });

@@ -1,5 +1,16 @@
+const { describe, it, afterEach } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
+
+function assertClose(actual, expected, precision, context = "") {
+  // Compare half a unit at the requested precision after rounding one extra digit.
+  const delta = Math.round(Math.abs(actual - expected) * 10 ** (precision + 1));
+  assert.ok(
+    Number.isFinite(actual) && Number.isFinite(expected) && delta <= 5,
+    `${context} Expected ${actual} to match ${expected} at ${precision} decimal places`.trim(),
+  );
+}
 
 function findSharedOneUiPath(uiPaths, legacyBasename) {
   return (
@@ -22,8 +33,8 @@ describe("aura-theme", () => {
 
     const themePack = lumine.themes.getThemePacks().find(({ name }) => name === "Aura");
 
-    expect(themePack.light).toEqual(["aura-day-ui", "aura-day-syntax"]);
-    expect(themePack.dark).toEqual(["aura-night-ui", "aura-night-syntax"]);
+    assert.deepEqual(themePack.light, ["aura-day-ui", "aura-day-syntax"]);
+    assert.deepEqual(themePack.dark, ["aura-night-ui", "aura-night-syntax"]);
   });
 
   for (const theme of ["aura-day-ui", "aura-night-ui"]) {
@@ -31,7 +42,7 @@ describe("aura-theme", () => {
       const fixture = document.createElement("div");
       fixture.style.cssText = "position:fixed;inset:0";
       fixture.append(lumine.workspace.getElement());
-      jasmine.attachToDOM(fixture);
+      attachToDOM(fixture);
       await lumine.packages.activatePackage("aura-theme");
       await lumine.packages.activatePackage(theme);
       const host = lumine.workspace.addSelectList({
@@ -45,23 +56,23 @@ describe("aura-theme", () => {
         const track = lumine.scrollbars.getVerticalTrack(list);
         await lumine.views.getNextUpdatePromise();
         const bounds = track.getBoundingClientRect();
-        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
-        expect(bounds.height).toBe(list.clientHeight);
+        assert.ok(list.scrollHeight > list.clientHeight);
+        assert.equal(bounds.height, list.clientHeight);
         for (const y of [bounds.top + 1, bounds.bottom - 1]) {
-          expect(track.contains(document.elementFromPoint(bounds.left + 1, y))).toBeTrue();
+          assert.equal(track.contains(document.elementFromPoint(bounds.left + 1, y)), true);
         }
-        expect(getComputedStyle(track).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+        assert.equal(getComputedStyle(track).backgroundColor, "rgba(0, 0, 0, 0)");
         const background = getComputedStyle(track, "::before");
-        expect(background.content).not.toBe("none");
-        expect(background.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-        expect(background.borderRadius).toBe("999px");
+        assert.notEqual(background.content, "none");
+        assert.notEqual(background.backgroundColor, "rgba(0, 0, 0, 0)");
+        assert.equal(background.borderRadius, "999px");
       } finally {
         await host.destroy();
       }
     });
 
     it(`covers the modal border under the Actions breadcrumb strip in ${theme}`, async () => {
-      jasmine.attachToDOM(lumine.workspace.getElement());
+      attachToDOM(lumine.workspace.getElement());
       await lumine.packages.activatePackage("aura-theme");
       await lumine.packages.activatePackage(theme);
       const host = lumine.workspace.addSelectList(
@@ -74,7 +85,7 @@ describe("aura-theme", () => {
         const strip = lumine.workspace.getElement().querySelector(".modal-breadcrumbs");
         const panel = lumine.workspace.getModalPanels().find((panel) => panel.isVisible());
         const surface = getComputedStyle(panel.getElement(), "::before").backgroundColor;
-        expect(getComputedStyle(strip).boxShadow).toBe(`${surface} 0px 2px 0px 0px`);
+        assert.equal(getComputedStyle(strip).boxShadow, `${surface} 0px 2px 0px 0px`);
       } finally {
         await host.destroy();
       }
@@ -117,16 +128,12 @@ describe("aura-theme", () => {
                   const context = `${themeName}, ${location}, width=${width}, occupied=${occupied}, active=${activeIndex}/${count}`;
                   const bounds = [...bar.children].map((tab) => tab.getBoundingClientRect());
                   const barBounds = bar.getBoundingClientRect();
-                  expect(bounds[0].left).withContext(context).toBeCloseTo(barBounds.left, 6);
+                  assertClose(bounds[0].left, barBounds.left, 6, context);
                   for (let index = 1; index < count; index++) {
-                    expect(bounds[index].left)
-                      .withContext(context)
-                      .toBeCloseTo(bounds[index - 1].right, 6);
+                    assertClose(bounds[index].left, bounds[index - 1].right, 6, context);
                   }
                   if (location !== "center" || count > 1) {
-                    expect(bounds.at(-1).right)
-                      .withContext(context)
-                      .toBeCloseTo(barBounds.right, 6);
+                    assertClose(bounds.at(-1).right, barBounds.right, 6, context);
                   }
                 }
               }
@@ -163,9 +170,9 @@ describe("aura-theme", () => {
         const tabBounds = tab.getBoundingClientRect().toJSON();
         const centerX = hiddenBounds.x + hiddenBounds.width / 2;
         const centerY = hiddenBounds.y + hiddenBounds.height / 2;
-        expect(hiddenBounds.width).toBe(0);
-        expect(hiddenBounds.height).toBe(0);
-        expect(centerY).toBe(Math.round(centerY));
+        assert.equal(hiddenBounds.width, 0);
+        assert.equal(hiddenBounds.height, 0);
+        assert.equal(centerY, Math.round(centerY));
 
         tab.classList.add("is-hovered");
         const animation = close
@@ -174,24 +181,24 @@ describe("aura-theme", () => {
         const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
         let duration = 0;
         if (reducedMotion) {
-          expect(animation).toBeUndefined();
-          expect(getComputedStyle(close).transitionDuration).toBe("0s");
+          assert.equal(animation, undefined);
+          assert.equal(getComputedStyle(close).transitionDuration, "0s");
         } else {
-          expect(animation).toBeDefined();
+          assert.notEqual(animation, undefined);
           animation.pause();
           duration = animation.effect.getTiming().duration;
-          expect(duration).toBeGreaterThan(0);
+          assert.ok(duration > 0);
         }
 
         for (const progress of [0, 0.125, 0.25, 0.5, 0.75, 1]) {
           if (animation) animation.currentTime = duration * progress;
           const bounds = close.getBoundingClientRect();
-          expect(bounds.x + bounds.width / 2).toBeCloseTo(centerX, 3);
-          expect(bounds.y + bounds.height / 2).toBeCloseTo(centerY, 3);
-          expect(tab.getBoundingClientRect().toJSON()).toEqual(tabBounds);
+          assertClose(bounds.x + bounds.width / 2, centerX, 3);
+          assertClose(bounds.y + bounds.height / 2, centerY, 3);
+          assert.deepEqual(tab.getBoundingClientRect().toJSON(), tabBounds);
         }
 
-        expect(close.getBoundingClientRect().width).toBeCloseTo(close.offsetWidth, 3);
+        assertClose(close.getBoundingClientRect().width, close.offsetWidth, 3);
       } finally {
         bar.remove();
         await lumine.packages.deactivatePackage(themeName);
@@ -234,34 +241,41 @@ describe("aura-theme", () => {
         path.basename(stylePath) === "variables.css",
     );
 
-    expect(oneUiPath).toBeDefined();
-    expect(oneUiPalette).toBeDefined();
-    expect(auraUiOverride).toBeDefined();
-    expect(auraUiPalette).toBeDefined();
-    expect(uiPaths.indexOf(oneUiPath)).toBeLessThan(uiPaths.indexOf(auraUiOverride));
-    expect(uiPaths.indexOf(oneUiPalette)).toBeLessThan(uiPaths.indexOf(auraUiPalette));
-    expect(uiPaths.some((stylePath) => path.basename(stylePath) === "config.css")).toBe(false);
-    expect(
+    assert.notEqual(oneUiPath, undefined);
+    assert.notEqual(oneUiPalette, undefined);
+    assert.notEqual(auraUiOverride, undefined);
+    assert.notEqual(auraUiPalette, undefined);
+    assert.ok(uiPaths.indexOf(oneUiPath) < uiPaths.indexOf(auraUiOverride));
+    assert.ok(uiPaths.indexOf(oneUiPalette) < uiPaths.indexOf(auraUiPalette));
+    assert.equal(
+      uiPaths.some((stylePath) => path.basename(stylePath) === "config.css"),
+      false,
+    );
+    assert.equal(
       syntaxPaths.some(
         (stylePath) =>
           stylePath.startsWith(onePrefix) && path.basename(stylePath) === "04-base.css",
       ),
-    ).toBe(true);
+      true,
+    );
 
     await lumine.packages.activatePackage("aura-day-ui");
     await lumine.packages.activatePackage("aura-day-syntax");
-    expect(lumine.themes.stylesheetElementForId(auraUiOverride)).not.toBeNull();
-    expect(lumine.themes.stylesheetElementForId(auraUiPalette)).not.toBeNull();
+    assert.notEqual(lumine.themes.stylesheetElementForId(auraUiOverride), null);
+    assert.notEqual(lumine.themes.stylesheetElementForId(auraUiPalette), null);
 
     const rootStyle = getComputedStyle(document.documentElement);
-    expect(rootStyle.getPropertyValue("--app-background-color").trim()).toBe("#f2f2f2");
-    expect(rootStyle.getPropertyValue("--tool-panel-background-color").trim()).toBe("#f2f2f2");
-    expect(rootStyle.getPropertyValue("--base-border-color").trim()).toBe("hsl(228, 12%, 88%)");
-    expect(rootStyle.getPropertyValue("--accent-indicator-color").trim()).toBe("#5a8ae9");
-    expect(rootStyle.getPropertyValue("--overlay-backdrop-color").trim()).toBe("hsl(0, 0%, 48%)");
-    expect(rootStyle.getPropertyValue("--syntax-background-color").trim()).toBe("hsl(0, 0%, 100%)");
-    expect(rootStyle.getPropertyValue("--syntax-selection-color").trim()).toBe("#ebebeb");
-    expect(rootStyle.getPropertyValue("--ui-border-radius").trim()).toBe("6px");
+    assert.equal(rootStyle.getPropertyValue("--app-background-color").trim(), "#f2f2f2");
+    assert.equal(rootStyle.getPropertyValue("--tool-panel-background-color").trim(), "#f2f2f2");
+    assert.equal(rootStyle.getPropertyValue("--base-border-color").trim(), "hsl(228, 12%, 88%)");
+    assert.equal(rootStyle.getPropertyValue("--accent-indicator-color").trim(), "#5a8ae9");
+    assert.equal(rootStyle.getPropertyValue("--overlay-backdrop-color").trim(), "hsl(0, 0%, 48%)");
+    assert.equal(
+      rootStyle.getPropertyValue("--syntax-background-color").trim(),
+      "hsl(0, 0%, 100%)",
+    );
+    assert.equal(rootStyle.getPropertyValue("--syntax-selection-color").trim(), "#ebebeb");
+    assert.equal(rootStyle.getPropertyValue("--ui-border-radius").trim(), "6px");
 
     const gitList = document.createElement("div");
     gitList.className = "git-panel-FilePatchListView";
@@ -270,17 +284,17 @@ describe("aura-theme", () => {
     gitList.appendChild(gitListItem);
     document.body.appendChild(gitList);
 
-    expect(getComputedStyle(gitList).paddingTop).toBe("4px");
-    expect(getComputedStyle(gitList).paddingBottom).toBe("4px");
-    expect(getComputedStyle(gitListItem).borderRadius).toBe("6px");
+    assert.equal(getComputedStyle(gitList).paddingTop, "4px");
+    assert.equal(getComputedStyle(gitList).paddingBottom, "4px");
+    assert.equal(getComputedStyle(gitListItem).borderRadius, "6px");
     gitList.remove();
 
     const listGroup = document.createElement("ul");
     listGroup.className = "list-group";
     document.body.appendChild(listGroup);
 
-    expect(getComputedStyle(listGroup).paddingTop).toBe("4px");
-    expect(getComputedStyle(listGroup).paddingBottom).toBe("4px");
+    assert.equal(getComputedStyle(listGroup).paddingTop, "4px");
+    assert.equal(getComputedStyle(listGroup).paddingBottom, "4px");
     listGroup.remove();
 
     const modalListView = document.createElement("div");
@@ -294,9 +308,9 @@ describe("aura-theme", () => {
     document.body.appendChild(modalPanelElement);
 
     try {
-      expect(getComputedStyle(modalPanelElement).borderBottomStyle).toBe("none");
-      expect(getComputedStyle(modalList).paddingTop).toBe("0px");
-      expect(getComputedStyle(modalList).paddingBottom).toBe("0px");
+      assert.equal(getComputedStyle(modalPanelElement).borderBottomStyle, "none");
+      assert.equal(getComputedStyle(modalList).paddingTop, "0px");
+      assert.equal(getComputedStyle(modalList).paddingBottom, "0px");
 
       Array.from({ length: 13 }, (_, index) => {
         const row = document.createElement("li");
@@ -305,9 +319,9 @@ describe("aura-theme", () => {
         return row;
       });
 
-      expect(modalList.scrollHeight).toBeGreaterThan(modalList.clientHeight);
-      expect(getComputedStyle(modalList.firstElementChild).marginTop).toBe("2px");
-      expect(getComputedStyle(modalList.firstElementChild).marginBottom).toBe("2px");
+      assert.ok(modalList.scrollHeight > modalList.clientHeight);
+      assert.equal(getComputedStyle(modalList.firstElementChild).marginTop, "2px");
+      assert.equal(getComputedStyle(modalList.firstElementChild).marginBottom, "2px");
     } finally {
       modalPanel.destroy();
     }
@@ -319,7 +333,7 @@ describe("aura-theme", () => {
     recentCommits.appendChild(recentCommit);
     document.body.appendChild(recentCommits);
 
-    expect(getComputedStyle(recentCommit).borderRadius).toBe("6px");
+    assert.equal(getComputedStyle(recentCommit).borderRadius, "6px");
     recentCommits.remove();
 
     const settingsView = document.createElement("div");
@@ -339,11 +353,11 @@ describe("aura-theme", () => {
 
     const configLinkStyle = getComputedStyle(configLink);
     const configItemStyle = getComputedStyle(configItem);
-    expect(configItemStyle.marginTop).toBe("2px");
-    expect(configItemStyle.marginBottom).toBe("2px");
-    expect(configLinkStyle.marginLeft).toBe("4px");
-    expect(configLinkStyle.marginRight).toBe("4px");
-    expect(configLinkStyle.borderRadius).toBe("6px");
+    assert.equal(configItemStyle.marginTop, "2px");
+    assert.equal(configItemStyle.marginBottom, "2px");
+    assert.equal(configLinkStyle.marginLeft, "4px");
+    assert.equal(configLinkStyle.marginRight, "4px");
+    assert.equal(configLinkStyle.borderRadius, "6px");
     settingsView.remove();
 
     const dock = document.createElement("lumine-dock");
@@ -356,37 +370,38 @@ describe("aura-theme", () => {
     document.body.appendChild(dock);
 
     let dockTabStyle = getComputedStyle(dockTab);
-    expect(dockTabStyle.flexGrow).toBe("1");
-    expect(dockTabStyle.flexShrink).toBe("1");
-    expect(dockTabStyle.maxWidth).toBe("none");
-    expect(dockTabStyle.borderTopLeftRadius).toBe("6px");
-    expect(dockTabStyle.borderTopRightRadius).toBe("6px");
-    expect(dockTabStyle.boxShadow).toContain("1px 0px 0px");
+    assert.equal(dockTabStyle.flexGrow, "1");
+    assert.equal(dockTabStyle.flexShrink, "1");
+    assert.equal(dockTabStyle.maxWidth, "none");
+    assert.equal(dockTabStyle.borderTopLeftRadius, "6px");
+    assert.equal(dockTabStyle.borderTopRightRadius, "6px");
+    assert.ok(dockTabStyle.boxShadow.includes("1px 0px 0px"));
 
     dockTabBar.classList.add("is-fully-occupied");
-    expect(getComputedStyle(dockTabBar).boxShadow).toBe(
+    assert.equal(
+      getComputedStyle(dockTabBar).boxShadow,
       "rgb(221, 222, 228) 0px -1px 0px 0px inset",
     );
     dockTabStyle = getComputedStyle(dockTab);
-    expect(dockTabStyle.borderTopRightRadius).toBe("0px");
-    expect(dockTabStyle.boxShadow).toBe("none");
+    assert.equal(dockTabStyle.borderTopRightRadius, "0px");
+    assert.equal(dockTabStyle.boxShadow, "none");
 
     const dockLastTab = document.createElement("li");
     dockLastTab.className = "tab";
     dockTabBar.appendChild(dockLastTab);
 
     const inactiveDockLastTabStyle = getComputedStyle(dockLastTab);
-    expect(inactiveDockLastTabStyle.borderTopRightRadius).toBe("6px");
-    expect(inactiveDockLastTabStyle.boxShadow).toBe("rgb(221, 222, 228) 0px -1px 0px 0px inset");
+    assert.equal(inactiveDockLastTabStyle.borderTopRightRadius, "6px");
+    assert.equal(inactiveDockLastTabStyle.boxShadow, "rgb(221, 222, 228) 0px -1px 0px 0px inset");
 
     dockTab.classList.remove("active");
     dockLastTab.classList.add("active");
-    expect(getComputedStyle(dockLastTab).boxShadow).toBe("none");
+    assert.equal(getComputedStyle(dockLastTab).boxShadow, "none");
 
     dockTabBar.classList.remove("is-fully-occupied");
     const unfilledDockLastTabStyle = getComputedStyle(dockLastTab);
-    expect(unfilledDockLastTabStyle.borderTopRightRadius).toBe("6px");
-    expect(unfilledDockLastTabStyle.boxShadow).toContain("1px 0px 0px");
+    assert.equal(unfilledDockLastTabStyle.borderTopRightRadius, "6px");
+    assert.ok(unfilledDockLastTabStyle.boxShadow.includes("1px 0px 0px"));
     dock.remove();
 
     const paneTabBar = document.createElement("ul");
@@ -397,35 +412,35 @@ describe("aura-theme", () => {
     paneTabBar.appendChild(paneTab);
     document.body.appendChild(paneTabBar);
 
-    expect(getComputedStyle(paneTab).maxWidth).toBe("210px");
-    expect(getComputedStyle(paneTab).borderTopLeftRadius).toBe("0px");
-    expect(getComputedStyle(paneTab).borderTopRightRadius).toBe("6px");
+    assert.equal(getComputedStyle(paneTab).maxWidth, "210px");
+    assert.equal(getComputedStyle(paneTab).borderTopLeftRadius, "0px");
+    assert.equal(getComputedStyle(paneTab).borderTopRightRadius, "6px");
 
     const paneLastTab = document.createElement("li");
     paneLastTab.className = "tab";
     paneTabBar.appendChild(paneLastTab);
     paneTabBar.classList.add("is-fully-occupied");
 
-    expect(getComputedStyle(paneTab).borderTopLeftRadius).toBe("0px");
-    expect(getComputedStyle(paneTab).borderTopRightRadius).toBe("6px");
-    expect(getComputedStyle(paneLastTab).borderTopRightRadius).toBe("6px");
+    assert.equal(getComputedStyle(paneTab).borderTopLeftRadius, "0px");
+    assert.equal(getComputedStyle(paneTab).borderTopRightRadius, "6px");
+    assert.equal(getComputedStyle(paneLastTab).borderTopRightRadius, "6px");
 
     paneTab.classList.remove("active");
     paneLastTab.classList.add("active");
-    expect(getComputedStyle(paneTab).borderTopLeftRadius).toBe("6px");
-    expect(getComputedStyle(paneLastTab).borderTopLeftRadius).toBe("6px");
-    expect(getComputedStyle(paneLastTab).borderTopRightRadius).toBe("0px");
+    assert.equal(getComputedStyle(paneTab).borderTopLeftRadius, "6px");
+    assert.equal(getComputedStyle(paneLastTab).borderTopLeftRadius, "6px");
+    assert.equal(getComputedStyle(paneLastTab).borderTopRightRadius, "0px");
 
     paneLastTab.remove();
     paneTab.classList.add("active");
-    expect(getComputedStyle(paneTab).borderTopRightRadius).toBe("0px");
+    assert.equal(getComputedStyle(paneTab).borderTopRightRadius, "0px");
 
     const activeTabSignalStyle = getComputedStyle(paneTab, "::before");
-    expect(activeTabSignalStyle.top).toBe("7px");
-    expect(activeTabSignalStyle.bottom).toBe("7px");
-    expect(activeTabSignalStyle.left).toBe("6px");
-    expect(activeTabSignalStyle.width).toBe("4px");
-    expect(activeTabSignalStyle.borderTopLeftRadius).toBe("999px");
+    assert.equal(activeTabSignalStyle.top, "7px");
+    assert.equal(activeTabSignalStyle.bottom, "7px");
+    assert.equal(activeTabSignalStyle.left, "6px");
+    assert.equal(activeTabSignalStyle.width, "4px");
+    assert.equal(activeTabSignalStyle.borderTopLeftRadius, "999px");
     paneTabBar.remove();
 
     const statusBar = document.createElement("div");
@@ -458,26 +473,26 @@ describe("aura-theme", () => {
     document.body.appendChild(statusBar);
 
     const statusBarItemStyle = getComputedStyle(statusBarItem);
-    expect(getComputedStyle(statusBarLeft).paddingLeft).toBe("4px");
-    expect(getComputedStyle(statusBarRight).paddingRight).toBe("4px");
-    expect(statusBarItemStyle.height).toBe("26px");
-    expect(statusBarItemStyle.marginTop).toBe("3px");
-    expect(statusBarItemStyle.marginBottom).toBe("3px");
-    expect(statusBarItemStyle.borderRadius).toBe("6px");
+    assert.equal(getComputedStyle(statusBarLeft).paddingLeft, "4px");
+    assert.equal(getComputedStyle(statusBarRight).paddingRight, "4px");
+    assert.equal(statusBarItemStyle.height, "26px");
+    assert.equal(statusBarItemStyle.marginTop, "3px");
+    assert.equal(statusBarItemStyle.marginBottom, "3px");
+    assert.equal(statusBarItemStyle.borderRadius, "6px");
 
     // A tile's own nested blocks lay the tile out; only the tile is inset.
     const statusBarItemLinkStyle = getComputedStyle(statusBarItemLink);
-    expect(statusBarItemLinkStyle.marginTop).toBe("0px");
-    expect(statusBarItemLinkStyle.marginBottom).toBe("0px");
+    assert.equal(statusBarItemLinkStyle.marginTop, "0px");
+    assert.equal(statusBarItemLinkStyle.marginBottom, "0px");
 
     const portalHostStyle = getComputedStyle(portalHost);
-    expect(portalHostStyle.height).toBe("26px");
-    expect(portalHostStyle.marginTop).toBe("3px");
-    expect(portalHostStyle.marginBottom).toBe("3px");
-    expect(portalHostStyle.borderRadius).toBe("6px");
+    assert.equal(portalHostStyle.height, "26px");
+    assert.equal(portalHostStyle.marginTop, "3px");
+    assert.equal(portalHostStyle.marginBottom, "3px");
+    assert.equal(portalHostStyle.borderRadius, "6px");
 
     // The chip inside the host is layout, not a second tile.
-    expect(getComputedStyle(portalTile).borderRadius).toBe("0px");
+    assert.equal(getComputedStyle(portalTile).borderRadius, "0px");
     statusBar.remove();
 
     const titleBar = document.createElement("div");
@@ -492,10 +507,10 @@ describe("aura-theme", () => {
     document.body.appendChild(titleBar);
 
     const titleBarItemStyle = getComputedStyle(titleBarItem);
-    expect(titleBarItemStyle.height).toBe("30px");
-    expect(titleBarItemStyle.marginTop).toBe("3px");
-    expect(titleBarItemStyle.marginBottom).toBe("3px");
-    expect(titleBarItemStyle.borderRadius).toBe("6px");
+    assert.equal(titleBarItemStyle.height, "30px");
+    assert.equal(titleBarItemStyle.marginTop, "3px");
+    assert.equal(titleBarItemStyle.marginBottom, "3px");
+    assert.equal(titleBarItemStyle.borderRadius, "6px");
 
     const appMenu = document.createElement("div");
     appMenu.className = "app-menu";
@@ -505,9 +520,9 @@ describe("aura-theme", () => {
     titleBar.appendChild(appMenu);
 
     const menuHighlightStyle = getComputedStyle(menuLabel, "::before");
-    expect(menuHighlightStyle.top).toBe("3px");
-    expect(menuHighlightStyle.bottom).toBe("3px");
-    expect(menuHighlightStyle.borderTopLeftRadius).toBe("6px");
+    assert.equal(menuHighlightStyle.top, "3px");
+    assert.equal(menuHighlightStyle.bottom, "3px");
+    assert.equal(menuHighlightStyle.borderTopLeftRadius, "6px");
     titleBar.remove();
   });
 
@@ -532,16 +547,16 @@ describe("aura-theme", () => {
       fixture.appendChild(colorProbe);
 
       const colorProbeStyle = getComputedStyle(colorProbe);
-      expect(linkStyle.color).toBe(colorProbeStyle.color);
-      expect(linkStyle.backgroundColor).toBe(colorProbeStyle.backgroundColor);
-      expect(linkStyle.borderRadius).toBe("6px");
+      assert.equal(linkStyle.color, colorProbeStyle.color);
+      assert.equal(linkStyle.backgroundColor, colorProbeStyle.backgroundColor);
+      assert.equal(linkStyle.borderRadius, "6px");
 
       for (const kind of ["primary", "info", "success", "warning", "error"]) {
         const button = document.createElement("button");
         button.className = `btn btn-${kind}`;
         fixture.appendChild(button);
 
-        expect(getComputedStyle(button).backgroundImage).toBe("none");
+        assert.equal(getComputedStyle(button).backgroundImage, "none");
       }
 
       const buttonGroup = document.createElement("div");
@@ -559,8 +574,8 @@ describe("aura-theme", () => {
       fixture.appendChild(separatorProbe);
 
       const selectedButtonStyle = getComputedStyle(secondSelectedButton);
-      expect(selectedButtonStyle.borderLeftColor).toBe(getComputedStyle(separatorProbe).color);
-      expect(selectedButtonStyle.borderLeftColor).not.toBe(selectedButtonStyle.backgroundColor);
+      assert.equal(selectedButtonStyle.borderLeftColor, getComputedStyle(separatorProbe).color);
+      assert.notEqual(selectedButtonStyle.borderLeftColor, selectedButtonStyle.backgroundColor);
 
       const textInput = document.createElement("input");
       fixture.appendChild(textInput);
@@ -577,8 +592,8 @@ describe("aura-theme", () => {
         fixture.appendChild(control);
         control.focus();
 
-        expect(document.activeElement).toBe(control);
-        expect(getComputedStyle(control).boxShadow).not.toBe("none");
+        assert.equal(document.activeElement, control);
+        assert.notEqual(getComputedStyle(control).boxShadow, "none");
       }
     } finally {
       fixture.remove();
@@ -606,9 +621,9 @@ describe("aura-theme", () => {
       ["styles/day-syntax/variables.css", syntaxProperties],
       ["styles/night-syntax/variables.css", syntaxProperties],
     ]) {
-      const source = fs.readFileSync(path.join(__dirname, "..", relativePath), "utf8");
+      const source = fs.readFileSync(path.join(__dirname, "../..", relativePath), "utf8");
       for (const propertyName of properties) {
-        expect(source).not.toMatch(new RegExp(`${propertyName}\\s*:`));
+        assert.doesNotMatch(source, new RegExp(`${propertyName}\\s*:`));
       }
     }
   });
@@ -619,13 +634,14 @@ describe("aura-theme", () => {
     await lumine.packages.activatePackage("aura-night-syntax");
 
     const rootStyle = getComputedStyle(document.documentElement);
-    expect(rootStyle.getPropertyValue("--app-background-color").trim()).toBe("hsl(228, 22%, 6%)");
-    expect(rootStyle.getPropertyValue("--base-border-color").trim()).toBe("hsl(228, 22%, 4%)");
-    expect(rootStyle.getPropertyValue("--syntax-background-color").trim()).toBe(
+    assert.equal(rootStyle.getPropertyValue("--app-background-color").trim(), "hsl(228, 22%, 6%)");
+    assert.equal(rootStyle.getPropertyValue("--base-border-color").trim(), "hsl(228, 22%, 4%)");
+    assert.equal(
+      rootStyle.getPropertyValue("--syntax-background-color").trim(),
       "hsl(228, 20%, 10%)",
     );
-    expect(rootStyle.getPropertyValue("--accent-indicator-color").trim()).toBe("#5a8ae9");
-    expect(rootStyle.getPropertyValue("--overlay-backdrop-color").trim()).toBe("hsl(0, 0%, 12%)");
+    assert.equal(rootStyle.getPropertyValue("--accent-indicator-color").trim(), "#5a8ae9");
+    assert.equal(rootStyle.getPropertyValue("--overlay-backdrop-color").trim(), "hsl(0, 0%, 12%)");
   });
 
   it("follows accent overrides in selected buttons, progress bars and tooltips", async () => {
@@ -642,8 +658,8 @@ describe("aura-theme", () => {
       root.style.setProperty("--accent-foreground-color", "rgb(240, 241, 242)");
       try {
         const button = getComputedStyle(fixture.querySelector("button"));
-        expect(button.backgroundColor).toBe("rgb(4, 5, 6)");
-        expect(button.color).toBe("rgb(240, 241, 242)");
+        assert.equal(button.backgroundColor, "rgb(4, 5, 6)");
+        assert.equal(button.color, "rgb(240, 241, 242)");
         const probe = fixture.querySelector("span");
         for (const [variable, expected] of [
           ["progress-background-color", "rgb(1, 2, 3)"],
@@ -651,7 +667,7 @@ describe("aura-theme", () => {
           ["tooltip-text-color", "rgb(240, 241, 242)"],
         ]) {
           probe.style.color = `var(--${variable})`;
-          expect(getComputedStyle(probe).color).toBe(expected);
+          assert.equal(getComputedStyle(probe).color, expected);
         }
       } finally {
         for (const variable of [
